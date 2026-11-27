@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 export function AuthPage({ setPage, getHomeForUser }) {
@@ -37,25 +37,21 @@ export function AuthPage({ setPage, getHomeForUser }) {
     setLoading(false);
   };
 
-  const handleRegister = async () => {
-    setErr("");
-    setLoading(true);
-    try {
-      const res = await apiFetch(
-        "/auth/register",
-        { method: "POST", body: JSON.stringify({ ...form, role: "CLIENT" }) }
-      );
-      if (typeof res === "string" && res.toLowerCase().includes("success")) {
-        setOk("Registration successful! Please sign in.");
-        setTab("signin");
-      } else {
-        setErr(typeof res === "string" ? res : "Registration failed");
-      }
-    } catch {
-      setErr("Server unavailable.");
-    }
-    setLoading(false);
-  };
+    const handleRegister = async () => {
+        setErr("");
+        setLoading(true);
+        try {
+            await apiFetch("/auth/register", {
+                method: "POST",
+                body: JSON.stringify({ ...form, role: "CLIENT" }),
+            });
+            setOk("Registration successful! Please sign in.");
+            setTab("signin");
+        } catch (e) {
+            setErr(e.message || "Server unavailable.");
+        }
+        setLoading(false);
+    };
 
   return (
     <div className="auth-page">

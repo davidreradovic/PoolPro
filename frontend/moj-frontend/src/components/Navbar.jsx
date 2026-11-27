@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 const NAV_ICONS = {
@@ -27,7 +27,7 @@ export function Navbar({ page, setPage, cart, onOpenAdminSection }) {
   const userId = user?.id || user?.idUser;
 
   useEffect(() => {
-    if (actualRole !== "SUPERVISOR" || !user?.token) {
+      if (actualRole !== "SUPERVISOR" || !user) {
       const timer = setTimeout(() => {
         setNotifications({ lowStockItems: [], orderComplaints: [] });
       }, 0);
@@ -58,7 +58,7 @@ export function Navbar({ page, setPage, cart, onOpenAdminSection }) {
   }, [actualRole, user]);
 
   useEffect(() => {
-    if (!user?.token || !userId) {
+      if (!user || !userId) {
       const timer = setTimeout(() => setUnreadMessageCount(0), 0);
       return () => clearTimeout(timer);
     }
@@ -66,7 +66,7 @@ export function Navbar({ page, setPage, cart, onOpenAdminSection }) {
     let ignore = false;
     const loadUnreadMessages = async () => {
       try {
-        const res = await apiFetch(`/messages/unread/${userId}`, {}, user.token);
+          const res = await apiFetch("/messages/unread", {}, user.token);
         if (!ignore) {
           setUnreadMessageCount(Array.isArray(res) ? res.length : 0);
         }

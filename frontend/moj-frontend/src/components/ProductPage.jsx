@@ -1,24 +1,26 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 export function ProductPage({ product, setPage, addToCart }) {
-  const { user } = useAuth();
-  const [item, setItem] = useState(product);
-  const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [photos, setPhotos] = useState([]);
-  const [commentText, setCommentText] = useState("");
-  const [reviewScore, setReviewScore] = useState(5);
-  const [reviewDesc, setReviewDesc] = useState("");
-  const [message, setMessage] = useState("");
+    const { user } = useAuth();
+    const [item, setItem] = useState(product);
+    const [qty, setQty] = useState(1);
+    const [added, setAdded] = useState(false);
+    const [comments, setComments] = useState([]);
+    const [reviews, setReviews] = useState([]);
+    const [photos, setPhotos] = useState([]);
+    const [commentText, setCommentText] = useState("");
+    const [scoreEdit, setReviewScore] = useState(null);
+    const [descEdit, setReviewDesc] = useState(null);
+    const [message, setMessage] = useState("");
   const itemId = item?.idItem || item?.id || product?.idItem || product?.id;
   const clientId = user?.id || user?.idUser;
   const userReview = user?.role === "CLIENT"
     ? reviews.find((review) => Number(review.clientId) === Number(clientId))
-    : null;
+        : null;
+  const reviewScore = scoreEdit ?? (Number(userReview?.review) || 5);
+  const reviewDesc = descEdit ?? (userReview?.description || "");
   const reviewScores = reviews
     .map((review) => Number(review.review))
     .filter((score) => Number.isFinite(score));
@@ -71,29 +73,25 @@ export function ProductPage({ product, setPage, addToCart }) {
   };
 
   useEffect(() => {
-    if (!product) return;
+      if (!product) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchItem();
     loadComments();
     loadReviews();
     loadPhotos();
   }, [product, user]);
 
-  useEffect(() => {
-    if (!userReview) {
-      setReviewScore(5);
-      setReviewDesc("");
-      return;
-    }
 
-    setReviewScore(Number(userReview.review) || 5);
-    setReviewDesc(userReview.description || "");
-  }, [userReview?.clientId, userReview?.itemId, userReview?.review, userReview?.description]);
-
-  const handleAdd = () => {
-    addToCart(item, qty);
+  const handleAdd = async () => {
+  try {
+    await addToCart(item, qty);
+    setMessage("");
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
-  };
+  } catch (e) {
+    setMessage(e.message || "Dodavanje u korpu nije uspjelo.");
+  }
+};
 
   const submitComment = async () => {
     if (!commentText.trim() || !user) {
@@ -141,7 +139,7 @@ export function ProductPage({ product, setPage, addToCart }) {
         user.token
       );
       if (!userReview) {
-        setReviewDesc("");
+        setReviewDesc(null);
       }
       setMessage(userReview ? "Review updated." : "Review submitted.");
       loadReviews();

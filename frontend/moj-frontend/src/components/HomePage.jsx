@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MOCK_PRODUCTS } from "../data/mockData";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 const PRODUCT_FALLBACK_IMAGE = "https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=700";

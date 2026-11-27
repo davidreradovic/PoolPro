@@ -1,10 +1,14 @@
 package com.example.backend.dto;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class ChangePasswordRequest {
+    @NotBlank(message = "Old password is required")
     private String oldPassword;
+    @NotBlank(message = "New password is required")
+    @Size(min = 8, message = "New password must have minimum of 8 characters")
     private String newPassword;
 
-    // Konstruktori
     public ChangePasswordRequest() {}
 
     public ChangePasswordRequest(String oldPassword, String newPassword) {
@@ -12,7 +16,6 @@ public class ChangePasswordRequest {
         this.newPassword = newPassword;
     }
 
-    // Getteri i Setteri
     public String getOldPassword() { return oldPassword; }
     public void setOldPassword(String oldPassword) { this.oldPassword = oldPassword; }
 

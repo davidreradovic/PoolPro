@@ -1,4 +1,4 @@
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 import { useEffect, useState } from "react";
 
@@ -12,9 +12,9 @@ export function CartPage({ cart, setCart, setPage, setOrderItems, setCreatedOrde
   const cartAllowed = user?.role === "CLIENT";
 
   const syncCart = async () => {
-    if (!user || !clientId) return;
-    try {
-      const res = await apiFetch(`/cart/${clientId}`, {}, user.token);
+      if (!user || !clientId || user.actualRole === "SUPERVISOR") return;
+      try {
+          const res = await apiFetch("/cart", {}, user.token);
       if (res?.items) {
         setCart(res.items.map((item) => ({ ...item, qty: item.quantity })));
       }
@@ -47,7 +47,7 @@ export function CartPage({ cart, setCart, setPage, setOrderItems, setCreatedOrde
 
     try {
       await apiFetch(
-        `/cart/${clientId}/update`,
+          "/cart/update",
         {
           method: "PUT",
           body: JSON.stringify({ itemId, quantity: newQty }),
@@ -67,7 +67,7 @@ export function CartPage({ cart, setCart, setPage, setOrderItems, setCreatedOrde
     }
 
     try {
-      await apiFetch(`/cart/${clientId}/remove/${itemId}`, { method: "DELETE" }, user.token);
+        await apiFetch(`/cart/remove/${itemId}`, { method: "DELETE" }, user.token);
       await syncCart();
     } catch (e) {
       console.error("Failed to remove cart item", e);
@@ -80,7 +80,7 @@ export function CartPage({ cart, setCart, setPage, setOrderItems, setCreatedOrde
       return;
     }
     try {
-      await apiFetch(`/cart/${clientId}/clear`, { method: "DELETE" }, user.token);
+        await apiFetch("/cart/clear", { method: "DELETE" }, user.token);
       await syncCart();
     } catch (e) {
       console.error("Failed to clear cart", e);
@@ -118,7 +118,7 @@ export function CartPage({ cart, setCart, setPage, setOrderItems, setCreatedOrde
         return;
       }
       const res = await apiFetch(
-        `/orders/checkout/${clientId}`,
+          "/orders/checkout",
         {
           method: "POST",
           body: JSON.stringify({ address })

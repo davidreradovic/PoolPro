@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 const TASK_COLUMNS = ["todo", "in_progress", "done", "cancelled"];
@@ -47,17 +47,17 @@ export function ProjectDetailPage({ project, setPage }) {
     }
   };
 
-  const loadProjectComments = async () => {
-    if (!projectId) return;
-    try {
-      const res = await apiFetch(`/project-comments/project/${projectId}`);
-      if (Array.isArray(res)) {
-        setProjectComments(res);
-      }
-    } catch (e) {
-      console.error("Failed to load project comments", e);
-    }
-  };
+    const loadProjectComments = async () => {
+        if (!projectId || !user) return;
+        try {
+            const res = await apiFetch(`/project-comments/project/${projectId}`, {}, token);
+            if (Array.isArray(res)) {
+                setProjectComments(res);
+            }
+        } catch (e) {
+            console.error("Failed to load project comments", e);
+        }
+    };
 
   const loadProjectComplaints = async () => {
     if (!projectId || !user) return;
@@ -106,77 +106,107 @@ export function ProjectDetailPage({ project, setPage }) {
     commentsPanel.scrollTop = commentsPanel.scrollHeight;
   }, [projectComments]);
 
-  const createTask = async () => {
-    await apiFetch(
-      "/tasks",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          idProject: project.idProject,
-          title: taskForm.title,
-          description: taskForm.description,
-          deadline: taskForm.deadline || null,
-          idEmployee: taskForm.idEmployee ? parseInt(taskForm.idEmployee) : null,
-        }),
-      },
-      user?.token
-    );
-    setTaskForm({ title: "", description: "", deadline: "", idEmployee: "" });
-    setShowTaskModal(false);
-    loadTasks();
-  };
+    const createTask = async () => {
+        try {
+            await apiFetch(
+                "/tasks",
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        idProject: project.idProject,
+                        title: taskForm.title,
+                        description: taskForm.description,
+                        deadline: taskForm.deadline || null,
+                        idEmployee: taskForm.idEmployee ? parseInt(taskForm.idEmployee) : null,
+                    }),
+                },
+                user?.token
+            );
+            setTaskForm({ title: "", description: "", deadline: "", idEmployee: "" });
+            setShowTaskModal(false);
+            loadTasks();
+        } catch (e) {
+            alert(e.message || "Failed to create task");
+        }
+    };
 
-  const updateTaskStatus = async (taskId, status) => {
-    await apiFetch(`/tasks/${taskId}/status?status=${status}`, { method: "PUT" }, user?.token);
-    await loadTasks();
-    setSelectedTask((current) => (current?.idTask === taskId ? { ...current, status } : current));
-  };
+    const updateTaskStatus = async (taskId, status) => {
+        try {
+            await apiFetch(`/tasks/${taskId}/status?status=${status}`, { method: "PUT" }, user?.token);
+            await loadTasks();
+            setSelectedTask((current) => (current?.idTask === taskId ? { ...current, status } : current));
+        } catch (e) {
+            alert(e.message || "Failed to update task status");
+        }
+    };
 
-  const assignTask = async (taskId, employeeId) => {
-    if (!employeeId) return;
-    await apiFetch(`/tasks/${taskId}/assign/${employeeId}`, { method: "PUT" }, user?.token);
-    await loadTasks();
-  };
+    const assignTask = async (taskId, employeeId) => {
+        if (!employeeId) return;
+        try {
+            await apiFetch(`/tasks/${taskId}/assign/${employeeId}`, { method: "PUT" }, user?.token);
+            await loadTasks();
+        } catch (e) {
+            alert(e.message || "Failed to assign task");
+        }
+    };
 
-  const unassignTask = async (taskId) => {
-    await apiFetch(`/tasks/${taskId}/unassign`, { method: "PUT" }, user?.token);
-    await loadTasks();
-  };
+    const unassignTask = async (taskId) => {
+        try {
+            await apiFetch(`/tasks/${taskId}/unassign`, { method: "PUT" }, user?.token);
+            await loadTasks();
+        } catch (e) {
+            alert(e.message || "Failed to unassign task");
+        }
+    };
 
-  const deleteTask = async (taskId) => {
-    if (!window.confirm("Delete this task?")) return;
-    await apiFetch(`/tasks/${taskId}`, { method: "DELETE" }, user?.token);
-    setSelectedTask(null);
-    await loadTasks();
-  };
+    const deleteTask = async (taskId) => {
+        if (!window.confirm("Delete this task?")) return;
+        try {
+            await apiFetch(`/tasks/${taskId}`, { method: "DELETE" }, user?.token);
+            setSelectedTask(null);
+            await loadTasks();
+        } catch (e) {
+            // npr. task ima fotografije ili komentare (409)
+            alert(e.message || "Failed to delete task");
+        }
+    };
 
-  const postTaskComment = async () => {
-    if (!selectedTask || !taskCommentText.trim()) return;
-    await apiFetch(
-      "/task-comments",
-      {
-        method: "POST",
-        body: JSON.stringify({ taskId: selectedTask.idTask, content: taskCommentText }),
-      },
-      user?.token
-    );
-    setTaskCommentText("");
-    await loadTaskDetails(selectedTask);
-  };
+    const postTaskComment = async () => {
+        if (!selectedTask || !taskCommentText.trim()) return;
+        try {
+            await apiFetch(
+                "/task-comments",
+                {
+                    method: "POST",
+                    body: JSON.stringify({ taskId: selectedTask.idTask, content: taskCommentText }),
+                },
+                user?.token
+            );
+            setTaskCommentText("");
+            await loadTaskDetails(selectedTask);
+        } catch (e) {
+            alert(e.message || "Failed to post comment");
+        }
+    };
 
-  const postTaskPhoto = async () => {
-    if (!selectedTask || !taskPhotoFile) return;
-    const formData = new FormData();
-    formData.append("file", taskPhotoFile);
+    const postTaskPhoto = async () => {
+        if (!selectedTask || !taskPhotoFile) return;
+        const formData = new FormData();
+        formData.append("file", taskPhotoFile);
 
-    await apiFetch(
-      `/photos/task/${selectedTask.idTask}/upload`,
-      { method: "POST", body: formData },
-      user?.token
-    );
-    setTaskPhotoFile(null);
-    await loadTaskDetails(selectedTask);
-  };
+        try {
+            await apiFetch(
+                `/photos/task/${selectedTask.idTask}/upload`,
+                { method: "POST", body: formData },
+                user?.token
+            );
+            setTaskPhotoFile(null);
+            await loadTaskDetails(selectedTask);
+        } catch (e) {
+            // npr. korisnik nije dodijeljen tasku (403) ili fajl nije slika (400)
+            alert(e.message || "Failed to upload photo");
+        }
+    };
 
   const postProjectComment = async () => {
     if (!projectCommentText.trim() || !user) return;

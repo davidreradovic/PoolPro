@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "../context/AuthContext";
-import { apiFetch } from "../utils/api";
+import { useAuth } from "../context/useAuth";
+import { apiFetchAll } from "../utils/api";
 
 export function ShopPage({ setPage, setSelectedProduct }) {
   const ITEMS_PER_PAGE = 8;
@@ -13,36 +13,27 @@ export function ShopPage({ setPage, setSelectedProduct }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchItems = async () => {
-      setLoading(true);
-      try {
-        const res = await apiFetch("/items", {}, user?.token);
-        if (Array.isArray(res)) {
-          setItems(res);
-          // učitaj prvu sliku za svaki proizvod
-          const photos = {};
-          await Promise.all(
-            res.map(async (item) => {
-              try {
-                const p = await apiFetch(`/item-photos/item/${item.idItem}`);
-                if (Array.isArray(p) && p.length > 0) {
-                  photos[item.idItem] = p[0].imgUrl || p[0].img;
+    useEffect(() => {
+        const fetchItems = async () => {
+            setLoading(true);
+            try {
+                const res = await apiFetchAll("/items", {}, user?.token);
+                if (Array.isArray(res)) {
+                    setItems(res);
+                    // backend već vraća URL prve slike u imgUrl, pa nisu potrebni dodatni zahtjevi po artiklu
+                    const photos = {};
+                    res.forEach((item) => {
+                        if (item.imgUrl) photos[item.idItem] = item.imgUrl;
+                    });
+                    setItemPhotos(photos);
                 }
-              } catch (e) {
-                console.warn("Failed to load item photo", e);
-              }
-            })
-          );
-          setItemPhotos(photos);
-        }
-      } catch (e) {
-        console.error("Failed to fetch items", e);
-      }
-      setLoading(false);
-    };
-    fetchItems();
-  }, [user]);
+            } catch (e) {
+                console.error("Failed to fetch items", e);
+            }
+            setLoading(false);
+        };
+        fetchItems();
+    }, [user]);
 
   const visibleItems =
     user?.role === "SUPERVISOR"

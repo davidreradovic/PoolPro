@@ -1,4 +1,4 @@
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export function OrderConfirmPage({ items, order, setPage }) {
   const { user } = useAuth();

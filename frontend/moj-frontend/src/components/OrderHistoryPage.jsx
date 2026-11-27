@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { apiFetch } from "../utils/api";
+import { useAuth } from "../context/useAuth";
+import { apiFetch, apiFetchAll } from "../utils/api";
 
 export function OrderHistoryPage({ setPage }) {
   const { user } = useAuth();
@@ -13,46 +13,55 @@ export function OrderHistoryPage({ setPage }) {
   const [complaintDrafts, setComplaintDrafts] = useState({});
   const [complaintMessages, setComplaintMessages] = useState({});
 
-  useEffect(() => {
-    if (!user) return;
+  
 
-    const fetchOrders = async () => {
-      setLoading(true);
-      try {
-        const userId = user.id || user.idUser;
-        if (!userId) return;
-        const path = user.role === "SUPERVISOR" ? "/orders" : `/orders/client/${userId}`;
-        const res = await apiFetch(path, {}, user.token);
-        if (Array.isArray(res)) {
-          setOrders(res);
-        }
-      } catch (e) {
-        console.error("Failed to fetch orders", e);
-      }
-      setLoading(false);
-    };
+      const loadOrders = async () => {
+          if (!user) return;
+          // supervizor u "preview" modu nema vlastitih narudžbi
+          if (user.actualRole === "SUPERVISOR" && user.role !== "SUPERVISOR") {
+              setOrders([]);
+              return;
+          }
+          const path = user.role === "SUPERVISOR" ? "/orders" : "/orders/my";
+          const res = await apiFetchAll(path, {}, user.token);
+          if (Array.isArray(res)) {
+              setOrders(res);
+          }
+      };
 
-    fetchOrders();
-  }, [user]);
+      useEffect(() => {
+          if (!user) {
+              setLoading(false);
+              return;
+          }
 
-  const updateOrderStatus = async (orderId, newStatus) => {
-    try {
-      await apiFetch(
-        `/orders/${orderId}/status?status=${newStatus}`,
-        { method: "PUT" },
-        user.token
-      );
-      const userId = user.id || user.idUser;
-      if (!userId) return;
-      const path = user.role === "SUPERVISOR" ? "/orders" : `/orders/client/${userId}`;
-      const res = await apiFetch(path, {}, user.token);
-      if (Array.isArray(res)) {
-        setOrders(res);
-      }
-    } catch (e) {
-      console.error("Failed to update order status", e);
-    }
-  };
+          const fetchOrders = async () => {
+              setLoading(true);
+              try {
+                  await loadOrders();
+              } catch (e) {
+                  console.error("Failed to fetch orders", e);
+              }
+              setLoading(false);
+          };
+
+          fetchOrders();
+      }, [user]);
+
+      const updateOrderStatus = async (orderId, newStatus) => {
+          try {
+              await apiFetch(
+                  `/orders/${orderId}/status?status=${newStatus}`,
+                  { method: "PUT" },
+                  user.token
+              );
+              await loadOrders();
+          } catch (e) {
+              console.error("Failed to update order status", e);
+              // npr. nedozvoljen prelaz statusa ili nedovoljna zaliha (409)
+              alert(e.message || "Failed to update order status");
+          }
+      };
 
   const loadOrderComplaints = async (orderId) => {
     try {

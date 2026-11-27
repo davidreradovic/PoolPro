@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { apiFetch } from "../utils/api";
 
 const parseComplaintMessage = (content) => {
@@ -85,7 +85,7 @@ export function MessagesPage({ initialDraft }) {
     if (!userId || !user) return;
 
     try {
-      const res = await apiFetch(`/messages/unread/${userId}`, {}, user.token);
+      const res = await apiFetch("/messages/unread", {}, user.token);
       if (Array.isArray(res)) {
         setUnreadMessages(res);
       }
@@ -99,27 +99,28 @@ export function MessagesPage({ initialDraft }) {
 
     setLoadingConversation(true);
     try {
-      const res = await apiFetch(
-        `/messages/conversation?user1Id=${userId}&user2Id=${nextReceiverId}`,
-        {},
-        user.token
-      );
-      if (Array.isArray(res)) {
-        setMsgs(res);
-        const unread = res.filter((m) => m.receiverId === userId && !m.isRead);
-        if (unread.length > 0) {
-          try {
-            await Promise.all(
-              unread.map((m) => apiFetch(`/messages/${m.idMessage}/read`, { method: "PUT" }, user.token))
-            );
-            loadUnread();
-          } catch (e) {
-            console.error("Failed to mark messages as read", e);
-          }
+        const res = await apiFetch(
+            `/messages/conversation?partnerId=${nextReceiverId}&page=0&size=100&sort=idMessage,desc`,
+            {},
+            user.token
+        );
+        if (Array.isArray(res?.content)) {
+            const list = [...res.content].reverse();
+            setMsgs(list);
+            const unread = list.filter((m) => m.receiverId === userId && !m.isRead);
+            if (unread.length > 0) {
+                try {
+                    await Promise.all(
+                        unread.map((m) => apiFetch(`/messages/${m.idMessage}/read`, { method: "PUT" }, user.token))
+                    );
+                    loadUnread();
+                } catch (e) {
+                    console.error("Failed to mark messages as read", e);
+                }
+            }
+        } else {
+            setMessageStatus("Conversation could not be loaded.");
         }
-      } else {
-        setMessageStatus(res || "Conversation could not be loaded.");
-      }
     } catch (e) {
       setMessageStatus(`Failed to load conversation: ${e.message}`);
     } finally {

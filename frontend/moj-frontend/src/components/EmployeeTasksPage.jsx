@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { apiFetch } from "../utils/api";
+import { useAuth } from "../context/useAuth";
+import { apiFetch, apiFetchAll } from "../utils/api";
 
 function TaskPhotoUpload({ taskId, token }) {
   const [photoFile, setPhotoFile] = useState(null);
@@ -11,9 +11,11 @@ function TaskPhotoUpload({ taskId, token }) {
 
   const loadPhotos = async () => {
     try {
-      const res = await apiFetch(`/photos/task/${taskId}`);
+        const res = await apiFetch(`/photos/task/${taskId}`, {}, token);
       if (Array.isArray(res)) setPhotos(res);
-    } catch {}
+    } catch(e) {
+        console.error("Failed to load task photos", e);
+    }
   };
 
   useEffect(() => {
@@ -38,7 +40,7 @@ function TaskPhotoUpload({ taskId, token }) {
       setMessage("Photo added!");
       loadPhotos();
       setTimeout(() => setMessage(""), 2000);
-    } catch (e) {
+    } catch {
       setMessage("Failed to add photo.");
     }
   };
@@ -108,55 +110,46 @@ export function EmployeeTasksPage({ setPage }) {
   useEffect(() => {
     if (!user) return;
 
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const userId = user.id || user.idUser;
-        if (!userId) return;
-        const empRes = await apiFetch(`/employees/user/${userId}`, {}, user.token);
-        if (empRes && empRes.idEmployee) {
-          setEmployee(empRes);
-          const tasksRes = await apiFetch(
-            `/tasks/employee/${empRes.idEmployee}`,
-            {},
-            user.token
-          );
-          if (Array.isArray(tasksRes)) {
-            setTasks(tasksRes);
+      const fetchData = async () => {
+          setLoading(true);
+          try {
+              const userId = user.id || user.idUser;
+              if (!userId) return;
+              const empRes = await apiFetch(`/employees/user/${userId}`, {}, user.token);
+              if (empRes && empRes.idEmployee) {
+                  setEmployee(empRes);
+                  const tasksRes = await apiFetchAll("/tasks/my", {}, user.token);
+                  if (Array.isArray(tasksRes)) {
+                      setTasks(tasksRes);
+                  }
+              }
+          } catch (e) {
+              console.error("Failed to fetch employee tasks", e);
           }
-        }
-      } catch (e) {
-        console.error("Failed to fetch employee tasks", e);
-      }
-      setLoading(false);
-    };
+          setLoading(false);
+      };
 
     fetchData();
   }, [user]);
 
-  const updateTaskStatus = async (taskId, newStatus) => {
-    try {
-      const res = await apiFetch(
-        `/tasks/${taskId}/status?status=${newStatus}`,
-        { method: "PUT" },
-        user.token
-      );
-      if ((typeof res === "string" && res.includes("success")) || res.idTask) {
-        if (employee) {
-          const tasksRes = await apiFetch(
-            `/tasks/employee/${employee.idEmployee}`,
-            {},
-            user.token
-          );
-          if (Array.isArray(tasksRes)) {
-            setTasks(tasksRes);
-          }
+    const updateTaskStatus = async (taskId, newStatus) => {
+        try {
+            const res = await apiFetch(
+                `/tasks/${taskId}/status?status=${newStatus}`,
+                { method: "PUT" },
+                user.token
+            );
+            if (res?.idTask) {
+                const tasksRes = await apiFetchAll("/tasks/my", {}, user.token);
+                if (Array.isArray(tasksRes)) {
+                    setTasks(tasksRes);
+                }
+            }
+        } catch (e) {
+            // zaposleni ne može postaviti status "cancelled" (403)
+            alert(e.message || "Failed to update task status");
         }
-      }
-    } catch (e) {
-      console.error("Failed to update task status", e);
-    }
-  };
+    };
 
   const filteredTasks =
     filter === "all" ? tasks : tasks.filter((t) => t.status === filter);

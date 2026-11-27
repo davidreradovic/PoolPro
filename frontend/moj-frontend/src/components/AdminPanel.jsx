@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { apiFetch } from "../utils/api";
+import { useAuth } from "../context/useAuth";
+import { apiFetch, apiFetchAll } from "../utils/api";
 
 export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, onComplaintReply }) {
   const { user } = useAuth();
@@ -44,19 +44,19 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
 
   useEffect(() => {
     if (!user) return;
-    apiFetch("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
+    apiFetchAll("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
     apiFetch("/employees", {}, user.token).then((r) => Array.isArray(r) && setEmployees(r));
     apiFetch("/supervisors", {}, user.token).then((r) => Array.isArray(r) && setSupervisors(r));
-    apiFetch("/projects", {}, user.token).then((r) => Array.isArray(r) && setProjects(r));
-    apiFetch("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
-    apiFetch("/orders", {}, user.token).then((r) => Array.isArray(r) && setOrders(r));
+    apiFetchAll("/projects", {}, user.token).then((r) => Array.isArray(r) && setProjects(r));
+    apiFetchAll("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
+    apiFetchAll("/orders", {}, user.token).then((r) => Array.isArray(r) && setOrders(r));
   }, [user]);
 
   const loadEmployeeTasks = async (employeeId) => {
     if (!employeeId) return;
     setEmployeeTasksLoading(true);
     try {
-      const res = await apiFetch(`/tasks/employee/${employeeId}`, {}, user.token);
+      const res = await apiFetchAll(`/tasks/employee/${employeeId}`, {}, user.token);
       if (Array.isArray(res)) setEmployeeTasks(res);
     } catch (e) {
       console.error("Failed to load employee tasks", e);
@@ -64,27 +64,29 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
     setEmployeeTasksLoading(false);
   };
 
-  const registerEmployee = async () => {
-    const endpoint = regForm.role === "SUPERVISOR" ? "/auth/register-supervisor" : "/auth/register-employee";
-    const body = {
-      username: regForm.username,
-      firstName: regForm.firstName,
-      lastName: regForm.lastName,
-      email: regForm.email,
-      phone: regForm.phone,
-      password: regForm.password,
-      role: regForm.role,
-      description: regForm.description,
+    const registerEmployee = async () => {
+        const endpoint = regForm.role === "SUPERVISOR" ? "/auth/register-supervisor" : "/auth/register-employee";
+        const body = {
+            username: regForm.username,
+            firstName: regForm.firstName,
+            lastName: regForm.lastName,
+            email: regForm.email,
+            phone: regForm.phone,
+            password: regForm.password,
+            description: regForm.description,
+        };
+
+        try {
+            await apiFetch(endpoint, { method: "POST", body: JSON.stringify(body) }, user.token);
+            setRegMsg("Registration successful");
+            setShowRegModal(false);
+            apiFetch("/employees", {}, user.token).then((r) => Array.isArray(r) && setEmployees(r));
+            apiFetch("/supervisors", {}, user.token).then((r) => Array.isArray(r) && setSupervisors(r));
+            apiFetchAll("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
+        } catch (e) {
+            setRegMsg(e.message || "Registration failed");
+        }
     };
-    const res = await apiFetch(endpoint, { method: "POST", body: JSON.stringify(body) }, user.token);
-    setRegMsg(typeof res === "string" ? res : "Done");
-    if (typeof res === "string" && res.toLowerCase().includes("success")) {
-      setShowRegModal(false);
-      apiFetch("/employees", {}, user.token).then((r) => Array.isArray(r) && setEmployees(r));
-      apiFetch("/supervisors", {}, user.token).then((r) => Array.isArray(r) && setSupervisors(r));
-      apiFetch("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
-    }
-  };
 
   const updateEmpStatus = async (id, status) => {
   await apiFetch(
@@ -109,47 +111,19 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
     photoFile: null,
   };
 
-  const uploadItemPhoto = async (itemId, replaceExisting = false) => {
-  if (!itemForm.photoFile) return;
+    const uploadItemPhoto = async (itemId, replaceExisting = false) => {
+        if (!itemForm.photoFile) return;
 
-  const formData = new FormData();
-  // Veoma važno: Spring Boot očekuje Integer, prosledi ga kao string/broj unutar FormData
-  formData.append("itemId", String(itemId)); 
-  formData.append("file", itemForm.photoFile);
-  formData.append("title", itemForm.photoTitle || itemForm.title || "Item photo");
-  formData.append("replaceExisting", String(replaceExisting));
+        const formData = new FormData();
+        formData.append("itemId", String(itemId));
+        formData.append("file", itemForm.photoFile);
+        formData.append("title", itemForm.photoTitle || itemForm.title || "Item photo");
+        formData.append("replaceExisting", String(replaceExisting));
 
-  // Umjesto apiFetch, koristimo direktan fetch da nam 'Content-Type' ostane čist
-  const response = await fetch("http://localhost:8080/api/item-photos/upload", {
-    method: "POST",
-    headers: {
-      // PROVJERI: Ako tvoj backend koristi Bearer token, prosledi ga ovako
-      "Authorization": `Bearer ${user.token}`
-      // NAPOMENA: Ovdje NIKAKO ne piši 'Content-Type': 'multipart/form-data'. 
-      // Pusti brauzer da to sam odradi jer on mora da generiše unikatni "boundary" string!
-    },
-    body: formData,
-  });
+        // apiFetch ne postavlja Content-Type za FormData (preglednik sam dodaje boundary)
+        return apiFetch("/item-photos/upload", { method: "POST", body: formData }, user.token);
+    };
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    let errorMessage = errorText;
-    try {
-      const parsed = errorText ? JSON.parse(errorText) : null;
-      errorMessage = parsed?.message || parsed?.error || "";
-    } catch {
-      // Server returned plain text.
-    }
-    throw new Error(
-      errorMessage
-        ? `Slanje slike nije uspilo na serveru. HTTP ${response.status}: ${errorMessage}`
-        : `Slanje slike nije uspilo na serveru. HTTP ${response.status}`
-    );
-  }
-
-  const result = await response.json();
-  return result;
-};
 
   const createItem = async () => {
     try {
@@ -176,7 +150,7 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
         }
         setItemMsg("Item created successfully");
         setShowItemModal(false);
-        apiFetch("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
+        apiFetchAll("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
         setItemForm(emptyItemForm);
         setSelectedItem(null);
       } else {
@@ -188,15 +162,23 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
     }
   };
 
-  const activateUser = async (id) => {
-    await apiFetch(`/users/${id}/activate`, { method: "PUT" }, user.token);
-    apiFetch("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
-  };
+    const activateUser = async (id) => {
+        try {
+            await apiFetch(`/users/${id}/activate`, { method: "PUT" }, user.token);
+            apiFetchAll("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
+        } catch (e) {
+            alert(e.message || "Failed to activate user");
+        }
+    };
 
-  const deactivateUser = async (id) => {
-    await apiFetch(`/users/${id}/deactivate`, { method: "PUT" }, user.token);
-    apiFetch("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
-  };
+    const deactivateUser = async (id) => {
+        try {
+            await apiFetch(`/users/${id}/deactivate`, { method: "PUT" }, user.token);
+            apiFetchAll("/users", {}, user.token).then((r) => Array.isArray(r) && setUsers(r));
+        } catch (e) {
+            alert(e.message || "Failed to deactivate user");
+        }
+    };
 
   const openEditItem = (item) => {
     setSelectedItem(item);
@@ -212,48 +194,62 @@ export function AdminPanel({ setPage, initialSection, focusOrderId, focusNonce, 
     setShowItemModal(true);
   };
 
-  const saveItem = async () => {
-    if (!selectedItem) return;
-    const res = await apiFetch(
-      `/items/${selectedItem.idItem}`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          title: itemForm.title,
-          quantity: parseInt(itemForm.quantity),
-          unitPrice: parseFloat(itemForm.unitPrice),
-          category: itemForm.category,
-        }),
-      },
-      user.token
-    );
-    setItemMsg(typeof res === "string" ? res : "Item updated successfully");
-    if (res.idItem) {
-      try {
-        await uploadItemPhoto(res.idItem, true);
-      } catch (uploadError) {
-        console.error("Failed to upload item image", uploadError);
-        setItemMsg(`Item updated, but image upload failed: ${uploadError.message}`);
-        return;
-      }
-      setShowItemModal(false);
-      apiFetch("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
-      setSelectedItem(null);
-      setItemForm(emptyItemForm);
-    }
-  };
+    const saveItem = async () => {
+        if (!selectedItem) return;
+        try {
+            const res = await apiFetch(
+                `/items/${selectedItem.idItem}`,
+                {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        title: itemForm.title,
+                        quantity: parseInt(itemForm.quantity),
+                        unitPrice: parseFloat(itemForm.unitPrice),
+                        category: itemForm.category,
+                    }),
+                },
+                user.token
+            );
+            setItemMsg("Item updated successfully");
+            if (res?.idItem) {
+                try {
+                    await uploadItemPhoto(res.idItem, true);
+                } catch (uploadError) {
+                    console.error("Failed to upload item image", uploadError);
+                    setItemMsg(`Item updated, but image upload failed: ${uploadError.message}`);
+                    return;
+                }
+                setShowItemModal(false);
+                apiFetchAll("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
+                setSelectedItem(null);
+                setItemForm(emptyItemForm);
+            }
+        } catch (e) {
+            setItemMsg(e.message || "Failed to update item.");
+        }
+    };
 
-  const deleteItem = async (id) => {
-    if (!window.confirm("Delete this item permanently?")) return;
-    await apiFetch(`/items/${id}`, { method: "DELETE" }, user.token);
-    apiFetch("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
-  };
+    const deleteItem = async (id) => {
+        if (!window.confirm("Delete this item permanently?")) return;
+        try {
+            await apiFetch(`/items/${id}`, { method: "DELETE" }, user.token);
+            apiFetchAll("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
+        } catch (e) {
+            // npr. artikal je u narudžbama, korpama ili ima komentare (409)
+            alert(e.message || "Failed to delete item");
+        }
+    };
 
-  const updateOrderStatus = async (orderId, status) => {
-    await apiFetch(`/orders/${orderId}/status?status=${status}`, { method: "PUT" }, user.token);
-    apiFetch("/orders", {}, user.token).then((r) => Array.isArray(r) && setOrders(r));
-    apiFetch("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
-  };
+    const updateOrderStatus = async (orderId, status) => {
+        try {
+            await apiFetch(`/orders/${orderId}/status?status=${status}`, { method: "PUT" }, user.token);
+            apiFetchAll("/orders", {}, user.token).then((r) => Array.isArray(r) && setOrders(r));
+            apiFetchAll("/items", {}, user.token).then((r) => Array.isArray(r) && setItems(r));
+        } catch (e) {
+            // nedozvoljen prelaz statusa ili nedovoljna zaliha (409)
+            alert(e.message || "Failed to update order status");
+        }
+    };
 
   const openOrderDetails = async (orderId) => {
     const res = await apiFetch(`/orders/${orderId}`, {}, user.token);

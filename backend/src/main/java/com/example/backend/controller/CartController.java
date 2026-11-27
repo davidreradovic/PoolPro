@@ -1,206 +1,61 @@
 package com.example.backend.controller;
 
 import com.example.backend.dto.AddToCartRequest;
-import com.example.backend.entity.*;
-import com.example.backend.repository.*;
+import com.example.backend.dto.CartResponse;
+import com.example.backend.security.CurrentUser;
+import com.example.backend.service.CartService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/cart")
-@CrossOrigin(origins = "*")
 public class CartController {
 
-    private final CartRepository cartRepository;
-    private final CartHasItemRepository cartHasItemRepository;
-    private final ItemRepository itemRepository;
-    private final ClientRepository clientRepository;
+    private final CartService cartService;
+    private final CurrentUser currentUser;
 
-    public CartController(
-            CartRepository cartRepository,
-            CartHasItemRepository cartHasItemRepository,
-            ItemRepository itemRepository,
-            ClientRepository clientRepository
-    ) {
-        this.cartRepository = cartRepository;
-        this.cartHasItemRepository = cartHasItemRepository;
-        this.itemRepository = itemRepository;
-        this.clientRepository = clientRepository;
+    public CartController(CartService cartService, CurrentUser currentUser) {
+        this.cartService = cartService;
+        this.currentUser = currentUser;
     }
 
-    @PostMapping("/{clientId}/add")
+    @GetMapping
     @PreAuthorize("hasRole('CLIENT')")
-    public Object addItemToCart(
-            @PathVariable Integer clientId,
-            @Valid @RequestBody AddToCartRequest request
-    ) {
-        Integer itemId = request.getItemId();
-        Integer quantity = request.getQuantity();
-
-        Client client = clientRepository.findById(clientId).orElse(null);
-        if (client == null) {
-            return "Client not found";
-        }
-
-        Item item = itemRepository.findById(itemId).orElse(null);
-        if (item == null) {
-            return "Item not found";
-        }
-
-        if (item.getQuantity() == null || item.getQuantity() <= 0) {
-            return "Item is out of stock";
-        }
-
-        Cart cart = cartRepository.findByClient_IdClient(clientId).orElse(null);
-
-        if (cart == null) {
-            cart = new Cart();
-            cart.setClient(client);
-            cart = cartRepository.save(cart);
-        }
-
-        CartHasItemId id = new CartHasItemId();
-        id.setIdCart(cart.getIdCart());
-        id.setIdItem(item.getIdItem());
-
-        CartHasItem cartItem = cartHasItemRepository.findById(id).orElse(null);
-        int existingQuantity = cartItem == null ? 0 : cartItem.getQuantity();
-        int requestedQuantity = existingQuantity + quantity;
-
-        if (requestedQuantity > item.getQuantity()) {
-            return "Only " + item.getQuantity() + " items available";
-        }
-
-        if (cartItem == null) {
-            cartItem = new CartHasItem();
-            cartItem.setId(id);
-            cartItem.setCart(cart);
-            cartItem.setItem(item);
-            cartItem.setQuantity(quantity);
-            cartItem.setPrice(item.getUnitPrice());
-        } else {
-            cartItem.setQuantity(cartItem.getQuantity() + quantity);
-        }
-
-        cartHasItemRepository.save(cartItem);
-
-        return "Item added to cart";
+    public CartResponse getMyCart() {
+        return cartService.getCart(currentUser.id());
     }
 
-    @GetMapping("/{clientId}")
-    @PreAuthorize("hasRole('CLIENT') or hasRole('SUPERVISOR')")
-    public Object getCart(@PathVariable Integer clientId) {
-        Cart cart = cartRepository.findByClient_IdClient(clientId).orElse(null);
-
-        if (cart == null) {
-            return "Cart is empty";
-        }
-
-        var items = cartHasItemRepository.findByCart_IdCart(cart.getIdCart());
-
-        BigDecimal total = items.stream()
-                .map(ci -> ci.getPrice().multiply(BigDecimal.valueOf(ci.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return Map.of(
-                "idCart", cart.getIdCart(),
-                "clientId", cart.getClient().getIdClient(),
-                "items", items.stream()
-                        .map(ci -> Map.of(
-                                "idItem", ci.getItem().getIdItem(),
-                                "title", ci.getItem().getTitle(),
-                                "category", ci.getItem().getCategory(),
-                                "quantity", ci.getQuantity(),
-                                "unitPrice", ci.getPrice(),
-                                "subtotal", ci.getPrice().multiply(BigDecimal.valueOf(ci.getQuantity()))
-                        ))
-                        .toList(),
-                "total", total
-        );
+    // Zadržano jer je stari GET /{clientId} dozvoljavao i supervizoru; obrišite ako ga frontend ne koristi
+    @GetMapping("/client/{clientId}")
+    @PreAuthorize("hasRole('SUPERVISOR')")
+    public CartResponse getClientCart(@PathVariable Integer clientId) {
+        return cartService.getCart(clientId);
     }
 
-    @PutMapping("/{clientId}/update")
+    @PostMapping("/add")
     @PreAuthorize("hasRole('CLIENT')")
-    public Object updateQuantity(
-            @PathVariable Integer clientId,
-            @Valid @RequestBody AddToCartRequest request
-    ) {
-        Integer itemId = request.getItemId();
-        Integer quantity = request.getQuantity();
-
-        Cart cart = cartRepository.findByClient_IdClient(clientId).orElse(null);
-        if (cart == null) {
-            return "Cart not found";
-        }
-
-        CartHasItemId id = new CartHasItemId();
-        id.setIdCart(cart.getIdCart());
-        id.setIdItem(itemId);
-
-        CartHasItem cartItem = cartHasItemRepository.findById(id).orElse(null);
-
-        if (cartItem == null) {
-            return "Item not found in cart";
-        }
-
-        Item item = itemRepository.findById(itemId).orElse(null);
-        if (item == null) {
-            return "Item not found";
-        }
-
-        if (quantity > item.getQuantity()) {
-            return "Only " + item.getQuantity() + " items available";
-        }
-
-        cartItem.setQuantity(quantity);
-        cartHasItemRepository.save(cartItem);
-
-        return "Cart item quantity updated";
+    public CartResponse addItem(@Valid @RequestBody AddToCartRequest request) {
+        return cartService.addItem(currentUser.id(), request);
     }
 
-    @DeleteMapping("/{clientId}/remove/{itemId}")
+    @PutMapping("/update")
     @PreAuthorize("hasRole('CLIENT')")
-    public Object removeItemFromCart(
-            @PathVariable Integer clientId,
-            @PathVariable Integer itemId
-    ) {
-        Cart cart = cartRepository.findByClient_IdClient(clientId).orElse(null);
-
-        if (cart == null) {
-            return "Cart not found";
-        }
-
-        CartHasItemId id = new CartHasItemId();
-        id.setIdCart(cart.getIdCart());
-        id.setIdItem(itemId);
-
-        CartHasItem cartItem = cartHasItemRepository.findById(id).orElse(null);
-
-        if (cartItem == null) {
-            return "Item not found in cart";
-        }
-
-        cartHasItemRepository.delete(cartItem);
-
-        return "Item removed from cart";
+    public CartResponse updateQuantity(@Valid @RequestBody AddToCartRequest request) {
+        return cartService.updateQuantity(currentUser.id(), request);
     }
 
-    @DeleteMapping("/{clientId}/clear")
+    @DeleteMapping("/remove/{itemId}")
     @PreAuthorize("hasRole('CLIENT')")
-    public Object clearCart(@PathVariable Integer clientId) {
-        Cart cart = cartRepository.findByClient_IdClient(clientId).orElse(null);
+    public CartResponse removeItem(@PathVariable Integer itemId) {
+        return cartService.removeItem(currentUser.id(), itemId);
+    }
 
-        if (cart == null) {
-            return "Cart not found";
-        }
-
-        var items = cartHasItemRepository.findByCart_IdCart(cart.getIdCart());
-        cartHasItemRepository.deleteAll(items);
-
-        return "Cart cleared";
+    @DeleteMapping("/clear")
+    @PreAuthorize("hasRole('CLIENT')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearCart() {
+        cartService.clear(currentUser.id());
     }
 }

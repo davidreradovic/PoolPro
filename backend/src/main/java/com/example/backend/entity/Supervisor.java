@@ -11,7 +11,7 @@ public class Supervisor {
 
     // DODATO: cascade = CascadeType.ALL govori Hibernate-u da sačuva User-a 
     // u isto vreme kada čuva i Supervisor-a
-    @OneToOne(cascade = CascadeType.ALL) 
+    @OneToOne(cascade = CascadeType.ALL)  //OVDJE: (optional=false) ispraviti ili obrisati zagrade
     @MapsId
     @JoinColumn(name = "id_supervisor")
     private User user;

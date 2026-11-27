@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../utils/api";
 
 export function ChangePasswordPage({ setPage }) {
-  const { user } = useAuth();
+  
   const [form, setForm] = useState({ oldPassword: "", newPassword: "", confirmPassword: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -22,16 +21,17 @@ export function ChangePasswordPage({ setPage }) {
 
     setLoading(true);
     try {
-      const res = await apiFetch(
+       await apiFetch(
         "/auth/change-password",
         {
           method: "POST",
           body: JSON.stringify({ oldPassword: form.oldPassword, newPassword: form.newPassword }),
         },
-        user?.token
+        
       );
 
-      setMessage(typeof res === "string" ? res : "Password changed successfully.");
+      
+      setMessage("Password changed successfully.");
       setForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
     } catch (e) {
       setMessage(e.message || "Failed to change password.");

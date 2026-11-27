@@ -1,6 +1,7 @@
 package com.example.backend.entity;
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.time.Instant;
 
 @Entity
 @Table(name = "user")
@@ -19,8 +20,12 @@ public class User {
     @Column(name = "last_name", nullable = false, length = 45)
     private String lastName;
 
+    @JsonIgnore  //dodano dok se ne naprave svi dto-ovi da se nikad ne vracaju entiteti
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
+
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 
     @Column(nullable = false, unique = true, length = 100)
     private String email;
@@ -47,6 +52,8 @@ public class User {
     public void setLastName(String lastName) { this.lastName = lastName; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public Instant getPasswordChangedAt() { return passwordChangedAt;}
+    public void setPasswordChangedAt(Instant passwordChangedAt) {this.passwordChangedAt = passwordChangedAt;}
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPhone() { return phone; }

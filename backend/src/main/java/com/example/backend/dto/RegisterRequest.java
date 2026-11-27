@@ -1,11 +1,25 @@
 package com.example.backend.dto;
+import jakarta.validation.constraints.*;
 
 public class RegisterRequest {
+    @NotBlank(message = "Username is required")
+    @Size(max = 45, message = "Username must be at most 45 characters")
     private String username;
+    @NotBlank(message = "First name is required")
+    @Size(max = 45, message = "First name must be at most 45 characters")
     private String firstName;
+    @NotBlank(message = "Last name is required")
+    @Size(max = 45, message = "Last name must be at most 45 characters")
     private String lastName;
+    @NotBlank(message = "Password is required")
+    @Size(min = 8, max = 72, message = "Password must be 8-72 characters")
     private String password;
+    @NotBlank(message = "Email is required")
+    @Email(message = "Email is not valid")
+    @Size(max = 100, message = "Email must be at most 100 characters")
     private String email;
+    @NotBlank(message = "Phone is required")
+    @Pattern(regexp = "^\\+?[0-9 ()/-]{6,45}$", message = "Phone number is not valid")
     private String phone;
     private String role; // CLIENT, EMPLOYEE, SUPERVISOR
     private String status; // active, inactive

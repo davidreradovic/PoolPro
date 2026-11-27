@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
-import { apiFetch } from "../utils/api";
+import { useAuth } from "../context/useAuth";
+import { apiFetch, apiFetchAll } from "../utils/api";
 
 function TasksBoardView({ projects, user }) {
   const [allTasks, setAllTasks] = useState([]);
@@ -51,18 +51,21 @@ export function ProjectsPage({ setPage, setSelectedProject }) {
   const [form, setForm] = useState({ title: "", description: "", idClient: "", publicProject: false });
   const [loading, setLoading] = useState(false);
 
-  const fetchProjects = async () => {
-    setLoading(true);
-    try {
-      const userId = user.id || user.idUser;
-      const path = user?.role === "CLIENT" ? `/projects/client/${userId}` : "/projects";
-      const res = await apiFetch(path, {}, user?.token);
-      if (Array.isArray(res)) setProjects(res);
-    } catch (e) {
-      console.error("Failed to load projects", e);
-    }
-    setLoading(false);
-  };
+    const fetchProjects = async () => {
+        setLoading(true);
+        try {
+            if (user.actualRole === "SUPERVISOR" && user.role !== "SUPERVISOR") {
+                setProjects([]);
+            } else {
+                const path = user.role === "CLIENT" ? "/projects/my" : "/projects";
+                const res = await apiFetchAll(path, {}, user.token);
+                if (Array.isArray(res)) setProjects(res);
+            }
+        } catch (e) {
+            console.error("Failed to load projects", e);
+        }
+        setLoading(false);
+    };
 
   const fetchClients = async () => {
     try {
@@ -113,7 +116,8 @@ export function ProjectsPage({ setPage, setSelectedProject }) {
         publicProject: false,
       });
     } catch (e) {
-      console.error("Failed to create project", e);
+        console.error("Failed to create project", e);
+        alert(e.message || "Failed to create project");
     }
   };
 
@@ -122,7 +126,8 @@ export function ProjectsPage({ setPage, setSelectedProject }) {
       await apiFetch(`/projects/${id}/status?status=${status}`, { method: "PUT" }, user?.token);
       fetchProjects();
     } catch (e) {
-      console.error("Failed to update project status", e);
+        console.error("Failed to update project status", e);
+        alert(e.message || "Failed to update project status");
     }
   };
 
@@ -131,7 +136,8 @@ export function ProjectsPage({ setPage, setSelectedProject }) {
       await apiFetch(`/projects/${id}/public?publicProject=${publicProject}`, { method: "PUT" }, user?.token);
       fetchProjects();
     } catch (e) {
-      console.error("Failed to update project visibility", e);
+        console.error("Failed to update project visibility", e);
+        alert(e.message || "Failed to update project visibility");
     }
   };
 
@@ -141,7 +147,8 @@ export function ProjectsPage({ setPage, setSelectedProject }) {
       await apiFetch(`/projects/${id}`, { method: "DELETE" }, user?.token);
       fetchProjects();
     } catch (e) {
-      console.error("Failed to delete project", e);
+        console.error("Failed to delete project", e);
+        alert(e.message || "Failed to delete project");
     }
   };
 

@@ -1,12 +1,13 @@
 package com.example.backend.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import java.math.BigDecimal;
 
 public class CreateReviewRequest {
-
-    @NotNull(message = "Client id is required")
-    private Integer clientId;
 
     @NotNull(message = "Item id is required")
     private Integer itemId;
@@ -19,8 +20,6 @@ public class CreateReviewRequest {
     @Size(max = 1000, message = "Description must be less than 1000 characters")
     private String description;
 
-    public Integer getClientId() { return clientId; }
-    public void setClientId(Integer clientId) { this.clientId = clientId; }
     public Integer getItemId() { return itemId; }
     public void setItemId(Integer itemId) { this.itemId = itemId; }
     public BigDecimal getReview() { return review; }

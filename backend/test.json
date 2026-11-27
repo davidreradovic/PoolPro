@@ -2,9 +2,15 @@
   "info": {
     "name": "PoolPro API Tests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Kompletna kolekcija testova za PoolPro backend API. Supervisor credentials: admin_supervisor / SupervisorSifra123!"
+    "description": "Kompletna kolekcija testova za PoolPro backend API. Supervisor credentials: admin_supervisor / {{supervisorPassword}}"
   },
   "variable": [
+    { "key": "supervisorPassword", "value": "" },
+    { "key": "testClientPassword", "value": "" },
+    { "key": "testEmployeePassword", "value": "" },
+    { "key": "testOtherPassword", "value": "" },
+    { "key": "testSupervisor2Password", "value": "" },
+    { "key": "newTestPassword", "value": "" },
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "supervisorToken", "value": "" },
     { "key": "clientToken", "value": "" },
@@ -51,7 +57,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"admin_supervisor\",\n  \"password\": \"SupervisorSifra123!\"\n}"
+              "raw": "{\n  \"username\": \"admin_supervisor\",\n  \"password\": \"{{supervisorPassword}}\"\n}"
             }
           }
         },
@@ -96,7 +102,7 @@
             "url": "{{baseUrl}}/api/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"Klijent123!\",\n  \"firstName\": \"Marko\",\n  \"lastName\": \"Markovic\",\n  \"email\": \"marko@test.com\",\n  \"phone\": \"065111222\"\n}"
+              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"{{testClientPassword}}\",\n  \"firstName\": \"Marko\",\n  \"lastName\": \"Markovic\",\n  \"email\": \"marko@test.com\",\n  \"phone\": \"065111222\"\n}"
             }
           }
         },
@@ -118,7 +124,7 @@
             "url": "{{baseUrl}}/api/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"Klijent123!\",\n  \"firstName\": \"Marko\",\n  \"lastName\": \"Markovic\",\n  \"email\": \"drugi@test.com\",\n  \"phone\": \"065111222\"\n}"
+              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"{{testClientPassword}}\",\n  \"firstName\": \"Marko\",\n  \"lastName\": \"Markovic\",\n  \"email\": \"drugi@test.com\",\n  \"phone\": \"065111222\"\n}"
             }
           }
         },
@@ -144,7 +150,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"Klijent123!\"\n}"
+              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"{{testClientPassword}}\"\n}"
             }
           }
         },
@@ -170,7 +176,7 @@
             "url": "{{baseUrl}}/api/auth/register-employee",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_radnik\",\n  \"password\": \"Radnik123!\",\n  \"firstName\": \"Petar\",\n  \"lastName\": \"Petrovic\",\n  \"email\": \"petar@test.com\",\n  \"phone\": \"065333444\",\n  \"description\": \"Iskusan vodoinstalater\"\n}"
+              "raw": "{\n  \"username\": \"test_radnik\",\n  \"password\": \"{{testEmployeePassword}}\",\n  \"firstName\": \"Petar\",\n  \"lastName\": \"Petrovic\",\n  \"email\": \"petar@test.com\",\n  \"phone\": \"065333444\",\n  \"description\": \"Iskusan vodoinstalater\"\n}"
             }
           }
         },
@@ -194,7 +200,7 @@
             "url": "{{baseUrl}}/api/auth/register-employee",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"neko_drugi\",\n  \"password\": \"Lozinka123!\",\n  \"firstName\": \"Neko\",\n  \"lastName\": \"Drugi\",\n  \"email\": \"neko@test.com\",\n  \"phone\": \"065999000\"\n}"
+              "raw": "{\n  \"username\": \"neko_drugi\",\n  \"password\": \"{{testOtherPassword}}\",\n  \"firstName\": \"Neko\",\n  \"lastName\": \"Drugi\",\n  \"email\": \"neko@test.com\",\n  \"phone\": \"065999000\"\n}"
             }
           }
         },
@@ -219,7 +225,7 @@
             "url": "{{baseUrl}}/api/auth/register-employee",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"neko_drugi2\",\n  \"password\": \"Lozinka123!\",\n  \"firstName\": \"Neko\",\n  \"lastName\": \"Drugi\",\n  \"email\": \"neko2@test.com\",\n  \"phone\": \"065999001\"\n}"
+              "raw": "{\n  \"username\": \"neko_drugi2\",\n  \"password\": \"{{testOtherPassword}}\",\n  \"firstName\": \"Neko\",\n  \"lastName\": \"Drugi\",\n  \"email\": \"neko2@test.com\",\n  \"phone\": \"065999001\"\n}"
             }
           }
         },
@@ -245,7 +251,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_radnik\",\n  \"password\": \"Radnik123!\"\n}"
+              "raw": "{\n  \"username\": \"test_radnik\",\n  \"password\": \"{{testEmployeePassword}}\"\n}"
             }
           }
         },
@@ -270,7 +276,7 @@
             "url": "{{baseUrl}}/api/auth/change-password",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"Klijent123!\",\n  \"newPassword\": \"NovaLozinka456!\"\n}"
+              "raw": "{\n  \"oldPassword\": \"{{testClientPassword}}\",\n  \"newPassword\": \"{{newTestPassword}}\"\n}"
             }
           }
         },
@@ -295,7 +301,7 @@
             "url": "{{baseUrl}}/api/auth/change-password",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"oldPassword\": \"POGRESNA\",\n  \"newPassword\": \"NovaLozinka456!\"\n}"
+              "raw": "{\n  \"oldPassword\": \"POGRESNA\",\n  \"newPassword\": \"{{newTestPassword}}\"\n}"
             }
           }
         },
@@ -320,7 +326,7 @@
             "url": "{{baseUrl}}/api/auth/register-supervisor",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_supervisor2\",\n  \"password\": \"Super123!\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Anic\",\n  \"email\": \"ana@test.com\",\n  \"phone\": \"065555666\"\n}"
+              "raw": "{\n  \"username\": \"test_supervisor2\",\n  \"password\": \"{{testSupervisor2Password}}\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Anic\",\n  \"email\": \"ana@test.com\",\n  \"phone\": \"065555666\"\n}"
             }
           }
         }
@@ -458,7 +464,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"NovaLozinka456!\"\n}"
+              "raw": "{\n  \"username\": \"test_klijent\",\n  \"password\": \"{{newTestPassword}}\"\n}"
             }
           }
         },

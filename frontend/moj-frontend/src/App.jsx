@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 import { apiFetch } from "./utils/api";
 import { Navbar } from "./components/Navbar";
 import { HomePage } from "./components/HomePage";
@@ -84,7 +85,7 @@ function AppContent() {
   const messageDraftCounterRef = useRef(0);
 
   const loadCart = async (currentUser = user) => {
-    if (!currentUser || currentUser.role !== "CLIENT") {
+      if (!currentUser || currentUser.role !== "CLIENT" || currentUser.actualRole === "SUPERVISOR") {
       setCart([]);
       return;
     }
@@ -93,7 +94,7 @@ function AppContent() {
     if (!userId) return;
 
     try {
-      const res = await apiFetch(`/cart/${userId}`, {}, currentUser.token);
+        const res = await apiFetch("/cart", {}, currentUser.token);
       if (res?.items) {
         setCart(res.items.map((item) => ({ ...item, qty: item.quantity })));
       } else {
@@ -108,7 +109,7 @@ function AppContent() {
     let ignore = false;
 
     const syncCart = async () => {
-      if (!user || user.role !== "CLIENT") {
+        if (!user || user.role !== "CLIENT" || user.actualRole === "SUPERVISOR") {
         if (!ignore) setCart([]);
         return;
       }
@@ -117,7 +118,7 @@ function AppContent() {
       if (!userId) return;
 
       try {
-        const res = await apiFetch(`/cart/${userId}`, {}, user.token);
+        const res = await apiFetch("/cart", {}, user.token);
         if (ignore) return;
         if (res?.items) {
           setCart(res.items.map((item) => ({ ...item, qty: item.quantity })));
@@ -136,34 +137,20 @@ function AppContent() {
     };
   }, [user]);
 
-  const addToCart = async (product, qty = 1) => {
-    const itemId = product.idItem || product.id;
+    const addToCart = async (product, qty = 1) => {
+        const itemId = product.idItem || product.id;
 
-    if (user?.token && user.role === "CLIENT") {
-      try {
-        const userId = user.id || user.idUser;
-        await apiFetch(
-          `/cart/${userId}/add`,
-          { method: "POST", body: JSON.stringify({ itemId, quantity: qty }) },
-          user.token
-        );
+        if (!user || user.role !== "CLIENT" || user.actualRole === "SUPERVISOR") {
+            throw new Error("Samo prijavljeni klijent moze kupovati.");
+        }
+
+        await apiFetch("/cart/add", {
+            method: "POST",
+            body: JSON.stringify({ itemId, quantity: qty }),
+        });
         await loadCart();
-        return;
-      } catch (e) {
-        console.error("Failed to add item to backend cart", e);
-      }
-    }
+    };
 
-    setCart((currentCart) => {
-      const existing = currentCart.find((item) => (item.idItem || item.id) === itemId);
-      if (existing) {
-        return currentCart.map((item) =>
-          (item.idItem || item.id) === itemId ? { ...item, qty: item.qty + qty } : item
-        );
-      }
-      return [...currentCart, { ...product, qty }];
-    });
-  };
 
   const openAdminSection = (section, focusOrderId = null) => {
     setAdminTarget((current) => ({

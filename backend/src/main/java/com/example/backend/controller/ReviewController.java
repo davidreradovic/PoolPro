@@ -1,149 +1,55 @@
 package com.example.backend.controller;
 
 import com.example.backend.dto.CreateReviewRequest;
-import com.example.backend.entity.*;
-import com.example.backend.repository.*;
+import com.example.backend.dto.ItemReviewResponse;
+import com.example.backend.security.CurrentUser;
+import com.example.backend.service.ReviewService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
-import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/reviews")
-@CrossOrigin(origins = "*")
 public class ReviewController {
 
-    private final ItemReviewRepository itemReviewRepository;
-    private final ClientRepository clientRepository;
-    private final ItemRepository itemRepository;
+    private final ReviewService reviewService;
+    private final CurrentUser currentUser;
 
-    public ReviewController(
-            ItemReviewRepository itemReviewRepository,
-            ClientRepository clientRepository,
-            ItemRepository itemRepository
-    ) {
-        this.itemReviewRepository = itemReviewRepository;
-        this.clientRepository = clientRepository;
-        this.itemRepository = itemRepository;
+    public ReviewController(ReviewService reviewService, CurrentUser currentUser) {
+        this.reviewService = reviewService;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     @PreAuthorize("hasRole('CLIENT')")
-    public Object createReview(
-            @Valid @RequestBody CreateReviewRequest request,
-            Principal principal
-    ) {
-        Integer clientId = request.getClientId();
-        Integer itemId = request.getItemId();
-        BigDecimal review = request.getReview();
-        String description = request.getDescription();
-
-        Client client = clientRepository.findById(clientId).orElse(null);
-
-        if (client == null) {
-            return "Client not found";
-        }
-
-        if (!client.getUser().getUsername().equals(principal.getName())) {
-            return "You can only create your own review";
-        }
-
-        Item item = itemRepository.findById(itemId).orElse(null);
-
-        if (item == null) {
-            return "Item not found";
-        }
-
-        ItemReviewId id = new ItemReviewId(clientId, itemId);
-
-        if (itemReviewRepository.existsById(id)) {
-            return "Review already exists";
-        }
-
-        ItemReview itemReview = new ItemReview();
-        itemReview.setId(id);
-        itemReview.setClient(client);
-        itemReview.setItem(item);
-        itemReview.setReview(review);
-        itemReview.setDescription(description);
-
-        ItemReview saved = itemReviewRepository.save(itemReview);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("clientId", saved.getClient().getIdClient());
-        response.put("itemId", saved.getItem().getIdItem());
-        response.put("review", saved.getReview());
-        response.put("description", saved.getDescription());
-
-        return response;
+    @ResponseStatus(HttpStatus.CREATED)
+    public ItemReviewResponse createReview(@Valid @RequestBody CreateReviewRequest request) {
+        return reviewService.create(currentUser.id(), request);
     }
 
     @PutMapping
     @PreAuthorize("hasRole('CLIENT')")
-    public Object updateReview(
-            @Valid @RequestBody CreateReviewRequest request,
-            Principal principal
-    ) {
-        Integer clientId = request.getClientId();
-        Integer itemId = request.getItemId();
-
-        ItemReviewId id = new ItemReviewId(clientId, itemId);
-        ItemReview itemReview = itemReviewRepository.findById(id).orElse(null);
-
-        if (itemReview == null) {
-            return "Review not found";
-        }
-
-        if (!itemReview.getClient().getUser().getUsername().equals(principal.getName())) {
-            return "You can only update your own review";
-        }
-
-        itemReview.setReview(request.getReview());
-        itemReview.setDescription(request.getDescription());
-
-        ItemReview saved = itemReviewRepository.save(itemReview);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("clientId", saved.getClient().getIdClient());
-        response.put("itemId", saved.getItem().getIdItem());
-        response.put("review", saved.getReview());
-        response.put("description", saved.getDescription());
-
-        return response;
+    public ItemReviewResponse updateReview(@Valid @RequestBody CreateReviewRequest request) {
+        return reviewService.update(currentUser.id(), request);
     }
 
     @GetMapping("/item/{itemId}")
-    public Object getReviewsForItem(@PathVariable Integer itemId) {
-        return itemReviewRepository.findByItem_IdItem(itemId)
-                .stream()
-                .map(review -> {
-                    Map<String, Object> response = new HashMap<>();
-                    response.put("clientId", review.getClient().getIdClient());
-                    response.put("clientUsername", review.getClient().getUser().getUsername());
-                    response.put("review", review.getReview());
-                    response.put("description", review.getDescription());
-                    return response;
-                })
-                .toList();
+    public List<ItemReviewResponse> getReviewsForItem(@PathVariable Integer itemId) {
+        return reviewService.getForItem(itemId);
+    }
+
+    @GetMapping("/my")
+    @PreAuthorize("hasRole('CLIENT')")
+    public List<ItemReviewResponse> getMyReviews() {
+        return reviewService.getByClient(currentUser.id());
     }
 
     @GetMapping("/client/{clientId}")
-    @PreAuthorize("hasRole('CLIENT')")
-    public Object getReviewsByClient(@PathVariable Integer clientId) {
-        return itemReviewRepository.findByClient_IdClient(clientId)
-                .stream()
-                .map(review -> {
-                    Map<String, Object> response = new HashMap<>();
-                    response.put("itemId", review.getItem().getIdItem());
-                    response.put("itemTitle", review.getItem().getTitle());
-                    response.put("review", review.getReview());
-                    response.put("description", review.getDescription());
-                    return response;
-                })
-                .toList();
+    @PreAuthorize("hasRole('SUPERVISOR')")
+    public List<ItemReviewResponse> getReviewsByClient(@PathVariable Integer clientId) {
+        return reviewService.getByClient(clientId);
     }
 }

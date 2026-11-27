@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 public class CreateItemRequest {
 
     @NotBlank(message = "Title is required")
+    @Size(max = 45, message = "Title must be at most 45 characters")
     private String title;
 
     @NotNull(message = "Quantity is required")
@@ -17,6 +18,7 @@ public class CreateItemRequest {
     private BigDecimal unitPrice;
 
     @NotBlank(message = "Category is required")
+    @Size(max = 45, message = "Category must be at most 45 characters")
     private String category;
 
     public String getTitle() { return title; }

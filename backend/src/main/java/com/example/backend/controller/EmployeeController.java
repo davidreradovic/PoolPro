@@ -1,91 +1,83 @@
 package com.example.backend.controller;
 
+import com.example.backend.dto.EmployeeResponse;
 import com.example.backend.entity.Employee;
 import com.example.backend.entity.User;
+import com.example.backend.exception.BadRequestException;
+import com.example.backend.exception.ResourceNotFoundException;
+import com.example.backend.mapper.EmployeeMapper;
 import com.example.backend.repository.EmployeeRepository;
-import com.example.backend.repository.UserRepository;
-import org.springframework.web.bind.annotation.*;
+import com.example.backend.security.CurrentUser;
+import com.example.backend.service.UserAccountService;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/employees")
-@CrossOrigin(origins = "http://localhost:4200")
+@PreAuthorize("hasRole('SUPERVISOR')")
 public class EmployeeController {
 
-    private final EmployeeRepository employeeRepository;
-    private final UserRepository userRepository;
+    private static final int MAX_DESCRIPTION = 45;
 
-    public EmployeeController(
-            EmployeeRepository employeeRepository,
-            UserRepository userRepository
-    ) {
+    private final EmployeeRepository employeeRepository;
+    private final EmployeeMapper employeeMapper;
+    private final UserAccountService userAccountService;
+    private final CurrentUser currentUser;
+
+    public EmployeeController(EmployeeRepository employeeRepository,
+                              EmployeeMapper employeeMapper,
+                              UserAccountService userAccountService,
+                              CurrentUser currentUser) {
         this.employeeRepository = employeeRepository;
-        this.userRepository = userRepository;
+        this.employeeMapper = employeeMapper;
+        this.userAccountService = userAccountService;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
-    public List<Employee> getAllEmployees() {
-        return employeeRepository.findAll();
+    public List<EmployeeResponse> getAllEmployees() {
+        return employeeMapper.toResponseList(employeeRepository.findAll());
     }
 
     @GetMapping("/{id}")
-    public Object getEmployeeById(@PathVariable Integer id) {
-        Employee employee = employeeRepository.findById(id).orElse(null);
-
-        if (employee == null) {
-            return "Employee not found";
-        }
-
-        return employee;
+    public EmployeeResponse getEmployeeById(@PathVariable Integer id) {
+        return employeeMapper.toResponse(find(id));
     }
 
+    // zaposleni smije samo svoj profil, supervizor bilo čiji
     @GetMapping("/user/{userId}")
-    public Object getEmployeeByUserId(@PathVariable Integer userId) {
-        Employee employee = employeeRepository.findByUser_IdUser(userId).orElse(null);
-
-        if (employee == null) {
-            return "Employee not found";
-        }
-
-        return employee;
+    @PreAuthorize("hasRole('SUPERVISOR') or (hasRole('EMPLOYEE') and @currentUser.id() == #userId)")
+    public EmployeeResponse getEmployeeByUserId(@PathVariable Integer userId) {
+        Employee employee = employeeRepository.findByUser_IdUser(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee", userId));
+        return employeeMapper.toResponse(employee);
     }
 
     @PutMapping("/{id}/description")
-    public Object updateDescription(
-            @PathVariable Integer id,
-            @RequestParam String description
-    ) {
-        Employee employee = employeeRepository.findById(id).orElse(null);
-
-        if (employee == null) {
-            return "Employee not found";
+    public EmployeeResponse updateDescription(@PathVariable Integer id,
+                                              @RequestParam String description) {
+        String value = description == null ? "" : description.trim();
+        if (value.isEmpty() || value.length() > MAX_DESCRIPTION) {
+            throw new BadRequestException("Description must be 1-" + MAX_DESCRIPTION + " characters");
         }
-
-        employee.setDescription(description);
-        return employeeRepository.save(employee);
+        Employee employee = find(id);
+        employee.setDescription(value);
+        return employeeMapper.toResponse(employeeRepository.save(employee));
     }
 
     @PutMapping("/{id}/status")
-    public Object updateEmployeeUserStatus(
-            @PathVariable Integer id,
-            @RequestParam String status
-    ) {
-        Employee employee = employeeRepository.findById(id).orElse(null);
+    public EmployeeResponse updateEmployeeUserStatus(@PathVariable Integer id,
+                                                     @RequestParam User.UserStatus status) {
+        Employee employee = find(id);
+        // changeStatus ponistava refresh tokene pri deaktivaciji
+        userAccountService.changeStatus(employee.getUser().getIdUser(), status, currentUser.id());
+        return employeeMapper.toResponse(find(id));
+    }
 
-        if (employee == null) {
-            return "Employee not found";
-        }
-
-        User user = employee.getUser();
-
-        try {
-            user.setStatus(User.UserStatus.valueOf(status));
-        } catch (Exception e) {
-            return "Invalid status";
-        }
-
-        userRepository.save(user);
-        return employeeRepository.save(employee);
+    private Employee find(Integer id) {
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee", id));
     }
 }

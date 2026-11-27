@@ -1,0 +1,1 @@
+ALTER TABLE item_photo CHANGE COLUMN img img_path VARCHAR(255) NOT NULL;
