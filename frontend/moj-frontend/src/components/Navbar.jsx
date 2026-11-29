@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/useAuth";
+import { useLanguage } from "../context/useLanguage";
 import { apiFetch } from "../utils/api";
 
 const NAV_ICONS = {
@@ -18,6 +19,7 @@ const NAV_ICONS = {
 
 export function Navbar({ page, setPage, cart, onOpenAdminSection }) {
   const { user, actualRole, previewRole, setPreviewRole } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const [notifications, setNotifications] = useState({ lowStockItems: [], orderComplaints: [] });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
@@ -216,6 +218,16 @@ export function Navbar({ page, setPage, cart, onOpenAdminSection }) {
             </button>
           </>
         )}
+        <select
+          className="lang-switch"
+          value={lang}
+          onChange={(e) => setLang(e.target.value)}
+          aria-label={t("common.language")}
+          title={t("common.language")}
+        >
+          <option value="bs">BS</option>
+          <option value="en">EN</option>
+        </select>
         {!user && (
           <button className="nav-link" onClick={() => setPage("auth")} title="Sign in/Sign up" aria-label="Sign in/Sign up">
             {navContent("auth", "Sign in/Sign up")}

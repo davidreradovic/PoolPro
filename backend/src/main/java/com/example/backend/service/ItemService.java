@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -50,9 +51,29 @@ public class ItemService {
     }
 
     public PageResponse<ItemResponse> getAll(Pageable pageable) {
+        return getAll(null, null, false, pageable);
+    }
+
+    /**
+     * Lista artikala sa pretragom (naziv/kategorija), filterom kategorije i opcionalno samo artikli na stanju.
+     * Sortiranje dolazi iz pageable (npr. sort=unitPrice,asc).
+     */
+    public PageResponse<ItemResponse> getAll(String q, String category, boolean inStockOnly, Pageable pageable) {
         SortValidator.requireSortableBy(pageable, SORTABLE_FIELDS);
-        Page<Item> page = itemRepository.findAll(pageable);
+
+        // idItem kao dodatni kriterij, da redoslijed artikala sa istom cijenom ne "skače" između stranica
+        Sort sort = pageable.getSort().getOrderFor("idItem") == null
+                ? pageable.getSort().and(Sort.by("idItem"))
+                : pageable.getSort();
+        Pageable stable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+
+        String categoryFilter = category == null ? "" : category.trim();
+        Page<Item> page = itemRepository.search(toLikePattern(q), categoryFilter, inStockOnly, stable);
         return PageResponse.of(page, toResponses(page.getContent()));
+    }
+
+    public List<String> getCategories() {
+        return itemRepository.findDistinctCategories();
     }
 
     public List<ItemResponse> getFeatured() {
@@ -110,6 +131,23 @@ public class ItemService {
         }
     }
      */
+
+    private static final int MAX_SEARCH_LENGTH = 100;
+
+    private static String toLikePattern(String q) {
+        if (q == null || q.isBlank()) {
+            return "%";
+        }
+        String trimmed = q.trim();
+        if (trimmed.length() > MAX_SEARCH_LENGTH) {
+            trimmed = trimmed.substring(0, MAX_SEARCH_LENGTH);
+        }
+        String escaped = trimmed.toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
+    }
 
     /** Mapira listu artikala uz jedan upit za slike (bez N+1). */
     private List<ItemResponse> toResponses(List<Item> items) {

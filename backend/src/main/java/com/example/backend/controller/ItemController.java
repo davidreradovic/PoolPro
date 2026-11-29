@@ -26,8 +26,16 @@ public class ItemController {
 
     @GetMapping
     public PageResponse<ItemResponse> getAllItems(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "false") boolean inStock,
             @PageableDefault(size = 20, sort = "title") Pageable pageable) {
-        return itemService.getAll(pageable);
+        return itemService.getAll(q, category, inStock, pageable);
+    }
+
+    @GetMapping("/categories")
+    public List<String> getCategories() {
+        return itemService.getCategories();
     }
 
     @GetMapping("/featured")

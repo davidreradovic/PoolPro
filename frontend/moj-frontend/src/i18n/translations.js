@@ -1,0 +1,61 @@
+// Svi prevodi na jednom mjestu. Ključevi su grupisani po stranici (shop.*, nav.*, common.*).
+// Vrijednosti mogu imati parametre u vitičastim zagradama, npr. "{count} proizvoda".
+export const translations = {
+  bs: {
+    "common.loading": "Učitavanje...",
+    "common.previous": "Prethodna",
+    "common.next": "Sljedeća",
+    "common.language": "Jezik",
+
+    "shop.allProducts": "Svi proizvodi",
+    "shop.browseBy": "Kategorije",
+    "shop.heroTitle": "Oprema za bazene",
+    "shop.heroSubtitle": "Profesionalni proizvodi za svaki bazen",
+    "shop.breadcrumbHome": "Početna",
+    "shop.count": "{count} proizvoda",
+    "shop.pageOf": "stranica {page} od {total}",
+    "shop.filterByType": "Filtriraj po tipu",
+    "shop.searchPlaceholder": "Pretraži proizvode...",
+    "shop.sortName": "Sortiraj: Naziv A–Š",
+    "shop.sortPriceAsc": "Cijena: od najniže",
+    "shop.sortPriceDesc": "Cijena: od najviše",
+    "shop.loading": "Učitavanje proizvoda...",
+    "shop.noResults": "Nema pronađenih proizvoda",
+    "shop.noResultsFor": "Nema rezultata za \"{query}\"",
+    "shop.clearFilters": "Poništi filtere",
+    "shop.loadError": "Proizvodi se trenutno ne mogu učitati. Pokušajte ponovo.",
+    "shop.retry": "Pokušaj ponovo",
+    "shop.stock": "Na stanju: {qty}",
+    "shop.pagination": "Stranice prodavnice",
+  },
+  en: {
+    "common.loading": "Loading...",
+    "common.previous": "Previous",
+    "common.next": "Next",
+    "common.language": "Language",
+
+    "shop.allProducts": "All Products",
+    "shop.browseBy": "Browse by",
+    "shop.heroTitle": "Pool Equipment",
+    "shop.heroSubtitle": "Professional grade products for every pool",
+    "shop.breadcrumbHome": "Home",
+    "shop.count": "{count} products",
+    "shop.pageOf": "page {page} of {total}",
+    "shop.filterByType": "Filter by type",
+    "shop.searchPlaceholder": "Search products...",
+    "shop.sortName": "Sort by: Name A–Z",
+    "shop.sortPriceAsc": "Price: Low to High",
+    "shop.sortPriceDesc": "Price: High to Low",
+    "shop.loading": "Loading products...",
+    "shop.noResults": "No products found",
+    "shop.noResultsFor": "No results for \"{query}\"",
+    "shop.clearFilters": "Clear filters",
+    "shop.loadError": "Products could not be loaded right now. Please try again.",
+    "shop.retry": "Try again",
+    "shop.stock": "Stock: {qty}",
+    "shop.pagination": "Shop pagination",
+  },
+};
+
+export const SUPPORTED_LANGUAGES = ["bs", "en"];
+export const DEFAULT_LANGUAGE = "bs";

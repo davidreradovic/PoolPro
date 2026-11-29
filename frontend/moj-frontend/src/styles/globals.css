@@ -2235,3 +2235,23 @@ tr:hover td {
     flex-basis: calc((100% - 10px) / 2);
   }
 }
+
+.lang-switch {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.lang-switch option {
+  color: #000;
+}
+
+.shop-search-hint {
+  font-size: 0.8rem;
+  color: var(--mid);
+}
